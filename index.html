@@ -3,7 +3,7 @@
 .office-section{padding:24px;background:linear-gradient(145deg,#1d293b,#121925);}.office-head{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}.office-head h2{margin:0}.office-map{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;background:#0b111c;padding:16px;border:1px solid #354258;border-radius:14px}.room{position:relative;background:repeating-linear-gradient(90deg,#263346 0,#263346 1px,#202c3d 1px,#202c3d 28px);border:3px solid #485b71;border-radius:9px;padding:12px;min-width:0;cursor:pointer;outline-offset:3px}.room:hover,.room:focus{border-color:#9be2c0}.room.director{grid-column:1/-1;background:repeating-linear-gradient(90deg,#33433e 0,#33433e 1px,#24352f 1px,#24352f 32px);max-width:480px;width:100%;justify-self:center}.room h3{margin:0;font-size:13px;color:#e5edf7}.room .model{font-size:11px;color:#b1c2d7;margin:4px 0 12px}.room .state{display:inline-block;font-size:11px;background:#111a26;border:1px solid #536176;padding:4px 8px;border-radius:20px;margin-top:8px}.room.active{border-color:#9be2c0;box-shadow:0 0 14px #9be2c033}.room.active .state{color:#9be2c0}.room.done .state{color:#9be2c0}.room.error .state{color:#ffa3a3}.workstations{display:flex;gap:10px;justify-content:center}.station{flex:1;max-width:145px;text-align:center;min-width:0}.station svg{width:100%;max-width:126px;height:auto;display:block;margin:auto}.station b{display:block;font-size:12px}.station small{font-size:10px}.room.active .station.working .screen{fill:#9be2c0;animation:glow 1.8s infinite alternate}.room.active .station.working .robot-eye{fill:#9be2c0;animation:glow 1.8s infinite alternate}@keyframes glow{from{opacity:.5}to{opacity:1}}.office-detail{padding:13px;background:#101722;border:1px solid #344057;border-radius:10px;margin-top:12px}.office-detail pre{max-height:300px;overflow:auto}.office-detail h3{margin:0 0 8px}.hall{grid-column:1/-1;text-align:center;font-size:10px;letter-spacing:3px;color:#92a4bc;padding:4px}.office-note{font-size:12px;color:#a5b1c6}@media(max-width:850px){.office-map{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(max-width:480px){.office-map{grid-template-columns:1fr;padding:8px}.room.director{max-width:none}}@media(prefers-reduced-motion:reduce){.room *{animation:none!important}}
 .team-chat{max-height:38rem;overflow:auto;display:grid;gap:12px;padding:4px}
 .chat-message{padding:14px 16px;border:1px solid #344057;border-radius:12px;background:#111827}
-.chat-message b{color:#9be2c0}.chat-message small{display:block;margin-top:3px}
+.theme-options{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:12px}.theme-options figure{margin:0}.theme-options img{display:block;width:100%;height:auto;border-radius:6px;margin:6px 0}.chat-message b{color:#9be2c0}.chat-message small{display:block;margin-top:3px}
 .chat-message p{margin:8px 0;white-space:pre-wrap;overflow-wrap:anywhere}.chat-message summary{color:#dce7f4}
 .chat-message ul{margin:8px 0;padding-left:22px}
 </style><header><b>EMPIRE / IA</b><span id="status">Connexion au serveur…</span></header><main><small>ESPACE PRIVÉ · DIRECTION GÉNÉRALE</small><h1>Centre de commandement</h1><section id="chat"><div class="office-head"><h2>Chat commun</h2><a href="#form">Nouvelle mission ↓</a></div>
@@ -12,7 +12,7 @@
 <label for="director-target">Parler à</label>
 <select id="director-target"><option>Toute l’équipe</option></select>
 <label for="director-mode">Demande</label>
-<select id="director-mode"><option value="chat">Discussion</option><option value="csv">Créer le CSV Shopify</option><option value="ads">Préparer les mots-clés Google Ads</option></select>
+<select id="director-mode"><option value="chat">Discussion</option><option value="csv">Créer le CSV Shopify</option><option value="theme">Créer des thèmes Shopify et leurs aperçus</option><option value="ads">Préparer les mots-clés Google Ads</option></select>
 <p id="director-mode-help" class="muted" hidden></p>
 <label for="director-message">Ton message de directeur</label>
 <textarea id="director-message" maxlength="2000" required placeholder="Demande un avis ou donne une consigne…"></textarea>
@@ -109,14 +109,25 @@ const directorMode = $('director-mode');
 const modeHelp = $('director-mode-help');
 directorMode.addEventListener('change', () => {
   modeHelp.hidden = directorMode.value === 'chat';
-  modeHelp.textContent = directorMode.value === 'csv'
-    ? 'Le CSV utilise la dernière sélection commune terminée. Pour chaque image, ajoute une ligne avec le numéro du produit, puis |, puis le lien HTTPS public.'
+  modeHelp.textContent = ['csv', 'theme'].includes(directorMode.value)
+    ? 'Les fichiers utilisent la dernière sélection commune terminée. Pour chaque image, ajoute une ligne avec le numéro du produit, puis |, puis le lien HTTPS public.'
     : 'Indique les produits et le pays visés. Tu peux coller les mots-clés et chiffres de ton Planificateur Google Ads.';
 });
 const directorSend = $('director-send');
 let directorSnapshot = '';
 let directorSending = false;
 let directorPending = false;
+function themePreviews(item) {
+  if (!item.themes?.length) return '';
+  const base = '/chat/theme/' + Number(item.id) + '/';
+  return '<div class="theme-options">' + item.themes.map(theme => {
+    const path = base + encodeURIComponent(theme.id);
+    return '<figure><figcaption>' + esc(theme.name) + '</figcaption>' +
+      '<a href="' + path + '.png" target="_blank" rel="noopener"><img src="' + path +
+      '.png" alt="Maquette du thème ' + esc(theme.name) + '" loading="lazy"></a>' +
+      '<a href="' + path + '.zip" download>Télécharger le thème</a></figure>';
+  }).join('') + '</div>';
+}
 async function refreshDirectorChat() {
   try {
     const response = await fetch('/chat');
@@ -133,7 +144,7 @@ async function refreshDirectorChat() {
       '</small><p>' + esc(item.message) + '</p></article>' +
       '<article class="chat-message"><b>' + esc(item.target) +
       '</b><p>' + esc(item.answer || item.error || 'Réponse en cours…') + '</p>' +
-      (item.csv ? '<p><a download href="/chat/csv/' + Number(item.id) + '">Télécharger le CSV Shopify</a></p>' : '') + '</article>'
+      (item.csv ? '<p><a download href="/chat/csv/' + Number(item.id) + '">Télécharger le CSV Shopify</a></p>' : '') + themePreviews(item) + '</article>'
     ).join('') || '<p class="muted">Écris ton premier message à l’équipe.</p>';
     if (nearBottom) directorFeed.scrollTop = directorFeed.scrollHeight;
   } catch {

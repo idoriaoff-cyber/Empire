@@ -1,3 +1,4 @@
+from theme_export import ASSET_TYPES, STYLES, available_themes, build_themes
 import csv
 import re
 import unicodedata
@@ -134,7 +135,8 @@ def chat_history():
   rows = connection.execute(
    'SELECT id, target, message, answer, error FROM chat ORDER BY id DESC LIMIT 50'
   ).fetchall()
- return [dict(zip(('id', 'target', 'message', 'answer', 'error'), row), csv=bool(row[3]) and export_path(row[0]).is_file())
+ return [dict(zip(('id', 'target', 'message', 'answer', 'error'), row), csv=bool(row[3]) and export_path(row[0]).is_file(),
+              themes=available_themes(theme_directory(row[0])) if row[3] else [])
          for row in reversed(rows)]
 
 def respond_to_director(turn_id, target, message, mode):
@@ -142,7 +144,13 @@ def respond_to_director(turn_id, target, message, mode):
   if mode != 'chat':
    missions = load()
    mission = next((item for item in missions if item.get('selection_commune')), missions[0] if missions else {})
-   answer = product_export(turn_id, message, mission) if mode == 'csv' else google_ads_keywords(message, mission)
+   if mode in ('csv', 'theme'):
+    answer = product_export(turn_id, message, mission)
+    if mode == 'theme':
+     build_themes(export_path(turn_id), theme_directory(turn_id))
+     answer = 'Trois thèmes Shopify sont prêts : Atelier, Studio et Nocturne. ' + answer
+   else:
+    answer = google_ads_keywords(message, mission)
   else:
    answer = director_reply(turn_id, target, message)
   with chat_db() as connection:
@@ -182,6 +190,9 @@ def director_reply(turn_id, target, message):
  return call(MODEL, role, 'Réponds au directeur. Présente tes propositions comme des conseils. '
                'Ne prétends pas avoir lancé de mission ou réalisé une action externe.\n' +
                json.dumps(context, ensure_ascii=False))
+
+def theme_directory(turn_id):
+ return DATA / "exports" / f"themes-{turn_id}"
 
 def export_path(turn_id):
  return DATA / 'exports' / f'produits-shopify-{turn_id}.csv'
@@ -285,6 +296,16 @@ class Handler(BaseHTTPRequestHandler):
   if not self.authenticate(): return
   path=urllib.parse.urlsplit(self.path).path
   if path=='/':self.send((ROOT/'index.html').read_text().replace('__TOKEN__',TOKEN).encode(),'text/html');return
+  match = re.fullmatch(r'/chat/theme/(\d{1,15})/([a-z]+)\.(png|zip)', path)
+  if match:
+   turn, style, extension = match.groups()
+   directory = theme_directory(int(turn))
+   file = directory / f'{style}.{extension}'
+   if style in STYLES and (directory / 'ready').is_file() and file.is_file():
+    self.send(file.read_bytes(), ASSET_TYPES[extension], filename=file.name if extension == 'zip' else None)
+   else:
+    self.send({'error':'Thème introuvable'}, code=404)
+   return
   match = re.fullmatch(r'/chat/csv/(\d{1,15})', path)
   if match:
    file = export_path(int(match[1]))
@@ -324,10 +345,12 @@ class Handler(BaseHTTPRequestHandler):
    data = json.loads(self.rfile.read(length))
    target, message = data['target'], data['message'].strip()
    mode = data.get('mode', 'chat')
-   if mode not in ('chat', 'csv', 'ads'):
+   if mode not in ('chat', 'csv', 'ads', 'theme'):
     raise ValueError()
    if mode == 'chat':
-    if re.search(r'\bcsv\b', message, re.I) and re.search(r'cr[ée]|g[ée]n[èé]r|pr[ée]par|export|fais|donne', message, re.I):
+    if re.search(r'\bth[èe]mes?\b', message, re.I) and re.search(r'shopify|aper[çc]u|photo', message, re.I):
+     mode = 'theme'
+    elif re.search(r'\bcsv\b', message, re.I) and re.search(r'cr[ée]|g[ée]n[èé]r|pr[ée]par|export|fais|donne', message, re.I):
      mode = 'csv'
     elif re.search(r'google\s+ads', message, re.I) and re.search(r'mots?[- ]cl[ée]s?', message, re.I):
      mode = 'ads'
