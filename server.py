@@ -1,3 +1,6 @@
+import csv
+import re
+import unicodedata
 import base64
 from groq import Groq, APIStatusError, APIConnectionError
 import json, sqlite3, threading, time, urllib.request, urllib.parse, xml.etree.ElementTree as ET, html, secrets, os
@@ -131,40 +134,17 @@ def chat_history():
   rows = connection.execute(
    'SELECT id, target, message, answer, error FROM chat ORDER BY id DESC LIMIT 50'
   ).fetchall()
- return [dict(zip(('id', 'target', 'message', 'answer', 'error'), row))
+ return [dict(zip(('id', 'target', 'message', 'answer', 'error'), row), csv=bool(row[3]) and export_path(row[0]).is_file())
          for row in reversed(rows)]
 
-def respond_to_director(turn_id, target, message):
+def respond_to_director(turn_id, target, message, mode):
  try:
-  history = [item for item in chat_history() if item['id'] < turn_id and item['answer']][-6:]
-  recent_missions = load()
-  teams = []
-  if recent_missions:
-   for team in recent_missions[0]['teams']:
-    plan = team.get('plan') or {}
-    teams.append({
-     'expert': team['expert'],
-     'stagiaire': team['stagiaire'],
-     'etat': team['etat'],
-     'niche': plan.get('niche'),
-     'produits': [product.get('nom') for product in plan.get('produits', [])
-                  if isinstance(product, dict)][:10],
-     'dernier_resultat': (team.get('debat') or team.get('recherche') or '')[:500],
-    })
-  role = ('Tu rédiges une réponse collective des équipes d’Empire. '
-          'Fais intervenir par leur prénom seulement les personnes pertinentes : ' +
-          ', '.join(CHAT_ROLES)) if target == CHAT_ALL else (
-          f'Tu es {target}, membre d’Empire. Ton rôle : {CHAT_ROLES[target]}.')
-  context = {
-   'question_du_directeur': message,
-   'conversation_recente': [{'question': item['message'][:400],
-                             'reponse': item['answer'][:650]} for item in history],
-   'resultats_derniere_mission': teams,
-   'selection_commune': [item['nom'] for item in recent_missions[0].get('selection_commune', [])] if recent_missions else [],
-  }
-  answer = call(MODEL, role, 'Réponds au directeur. Présente tes propositions comme des conseils. '
-                'Ne prétends pas avoir lancé de mission ou réalisé une action externe.\n' +
-                json.dumps(context, ensure_ascii=False))
+  if mode != 'chat':
+   missions = load()
+   mission = next((item for item in missions if item.get('selection_commune')), missions[0] if missions else {})
+   answer = product_export(turn_id, message, mission) if mode == 'csv' else google_ads_keywords(message, mission)
+  else:
+   answer = director_reply(turn_id, target, message)
   with chat_db() as connection:
    connection.execute('UPDATE chat SET answer=? WHERE id=?', (answer, turn_id))
  except Exception as error:
@@ -172,10 +152,122 @@ def respond_to_director(turn_id, target, message):
   with chat_db() as connection:
    connection.execute('UPDATE chat SET error=? WHERE id=?', (detail, turn_id))
 
+def director_reply(turn_id, target, message):
+ history = [item for item in chat_history() if item['id'] < turn_id and item['answer']][-6:]
+ recent_missions = load()
+ teams = []
+ if recent_missions:
+  for team in recent_missions[0]['teams']:
+   plan = team.get('plan') or {}
+   teams.append({
+    'expert': team['expert'],
+    'stagiaire': team['stagiaire'],
+    'etat': team['etat'],
+    'niche': plan.get('niche'),
+    'produits': [product.get('nom') for product in plan.get('produits', [])
+                 if isinstance(product, dict)][:10],
+    'dernier_resultat': (team.get('debat') or team.get('recherche') or '')[:500],
+   })
+ role = ('Tu rédiges une réponse collective des équipes d’Empire. '
+         'Fais intervenir par leur prénom seulement les personnes pertinentes : ' +
+         ', '.join(CHAT_ROLES)) if target == CHAT_ALL else (
+         f'Tu es {target}, membre d’Empire. Ton rôle : {CHAT_ROLES[target]}.')
+ context = {
+  'question_du_directeur': message,
+  'conversation_recente': [{'question': item['message'][:400],
+                            'reponse': item['answer'][:650]} for item in history],
+  'resultats_derniere_mission': teams,
+  'selection_commune': [item['nom'] for item in recent_missions[0].get('selection_commune', [])] if recent_missions else [],
+ }
+ return call(MODEL, role, 'Réponds au directeur. Présente tes propositions comme des conseils. '
+               'Ne prétends pas avoir lancé de mission ou réalisé une action externe.\n' +
+               json.dumps(context, ensure_ascii=False))
+
+def export_path(turn_id):
+ return DATA / 'exports' / f'produits-shopify-{turn_id}.csv'
+
+def product_export(turn_id, message, mission):
+ products = mission.get('selection_commune') or []
+ if not products:
+  raise RuntimeError('Termine une mission avec une sélection commune avant de demander le CSV Shopify.')
+ images = {}
+ for line in message.splitlines():
+  match = re.fullmatch(r'\s*(\d+)\s*\|\s*(https://[^\s]+)\s*', line)
+  if match:
+   number, url = int(match[1]), match[2]
+   try:
+    parsed = urllib.parse.urlsplit(url)
+    if 1 <= number <= len(products) and parsed.hostname and not parsed.username and not parsed.password:
+     images[number] = url
+   except ValueError:
+    pass
+ context = {'consigne': message, 'marché': mission.get('country', 'FR'),
+            'données_seo_fournies': mission.get('evidence', '')[:4000],
+            'produits': [{'id': i, 'nom': item['nom'],
+                          'description': str(item.get('description', ''))[:350]}
+                         for i, item in enumerate(products, 1)]}
+ result = json.loads(call(MODEL, 'Tu es le rédacteur Shopify et SEO d’Empire.',
+  'Rédige une fiche pour chaque produit. Donne un objet JSON avec la clé fiches, '
+  'contenant des objets id (entier), titre, description (maximum 55 mots), '
+  'titre_seo (70 caractères maximum), description_seo (160 caractères maximum). '
+  'Privilégie les mots-clés pertinents attestés par les données fournies. '
+  'Sans données, choisis des formulations plausibles sans prétendre qu’elles sont populaires. '
+  'N’invente aucune caractéristique, certification, marque ou statistique.\n' +
+  json.dumps(context, ensure_ascii=False), True))
+ fields = ('titre', 'description', 'titre_seo', 'description_seo')
+ rows = result.get('fiches') if isinstance(result, dict) else None
+ if not isinstance(rows, list) or len(rows) != len(products) or any(
+  not isinstance(row, dict) or type(row.get('id')) is not int or
+  any(not isinstance(row.get(field), str) or not row[field].strip() for field in fields)
+  for row in rows
+ ):
+  raise RuntimeError('Groq a renvoyé des fiches incomplètes. Demande à nouveau le CSV.')
+ by_id = {row['id']: row for row in rows}
+ if set(by_id) != set(range(1, len(products) + 1)):
+  raise RuntimeError('Certaines fiches sont manquantes ou en double. Demande à nouveau le CSV.')
+ def spreadsheet_text(value):
+  value = value.strip()
+  return "'" + value if value.startswith(('=', '+', '-', '@')) else value
+ path = export_path(turn_id)
+ path.parent.mkdir(parents=True, exist_ok=True)
+ temporary = path.with_suffix('.tmp')
+ with temporary.open('w', encoding='utf-8', newline='') as destination:
+  writer = csv.writer(destination, lineterminator='\n')
+  writer.writerow(['Title', 'URL handle', 'Description', 'Status', 'Published on online store',
+                   'Product image URL', 'Image alt text', 'SEO title', 'SEO description'])
+  for number in range(1, len(products) + 1):
+   row = by_id[number]
+   title = spreadsheet_text(row['titre'][:255])
+   slug = unicodedata.normalize('NFKD', row['titre']).encode('ascii', 'ignore').decode().lower()
+   slug = re.sub(r'[^a-z0-9]+', '-', slug).strip('-')[:60].rstrip('-') or 'produit'
+   writer.writerow([title, f'empire-{mission["id"]}-{number}-{slug}', html.escape(row['description'].strip()),
+                    'draft', 'false', images.get(number, ''), title[:125] if number in images else '',
+                    spreadsheet_text(row['titre_seo'][:70]), spreadsheet_text(row['description_seo'][:160])])
+ temporary.replace(path)
+ return (f'{len(products)} fiches Shopify en brouillon. Images renseignées : {len(images)}/{len(products)}. '
+         'Les images proviennent des liens publics que tu as fournis. '
+         'Les termes SEO restent des suggestions lorsque les données fournies ne les étayent pas.')
+
+def google_ads_keywords(message, mission):
+ context = {'demande': message, 'marché': mission.get('country', 'FR'),
+            'produits': [item['nom'] for item in mission.get('selection_commune', [])],
+            'données_du_planificateur_fournies': mission.get('evidence', '')[:7000]}
+ return call(MODEL, 'Tu es le spécialiste Google Ads d’Empire.',
+  'Prépare un plan de mots-clés Search pour les produits demandés ou, à défaut, la sélection commune. '
+  'Si aucun produit n’est identifiable, demande le produit à promouvoir. '
+  'Pour chaque produit, indique un groupe d’annonces, des requêtes d’achat pertinentes en expression '
+  'et en mot clé exact, des variantes longue traîne et des exclusions utiles. '
+  'Priorise les requêtes pertinentes sur la base des données du Planificateur fournies, '
+  'puis signale les nouvelles idées comme à vérifier. Ne prétends pas avoir interrogé Google, '
+  'n’invente aucun volume ni CPC. Ne lance aucune campagne.\n' + json.dumps(context, ensure_ascii=False))
+
 lock=threading.Lock()
 class Handler(BaseHTTPRequestHandler):
- def send(self,data,typ='application/json',code=200):
-  self.send_response(code);self.send_header('Content-Type',typ+'; charset=utf-8');self.send_header('Cache-Control','no-store');self.end_headers();self.wfile.write(data if isinstance(data,bytes) else json.dumps(data,ensure_ascii=False).encode())
+ def send(self,data,typ='application/json',code=200,filename=None):
+  self.send_response(code);
+  if filename:
+   self.send_header('Content-Disposition', f'attachment; filename="{filename}"')
+  self.send_header('Content-Type',typ+'; charset=utf-8');self.send_header('Cache-Control','no-store');self.end_headers();self.wfile.write(data if isinstance(data,bytes) else json.dumps(data,ensure_ascii=False).encode())
  def authenticate(self):
   raw = ('empire:' + os.environ['EMPIRE_PASSWORD']).encode()
   expected = 'Basic ' + base64.b64encode(raw).decode()
@@ -193,6 +285,14 @@ class Handler(BaseHTTPRequestHandler):
   if not self.authenticate(): return
   path=urllib.parse.urlsplit(self.path).path
   if path=='/':self.send((ROOT/'index.html').read_text().replace('__TOKEN__',TOKEN).encode(),'text/html');return
+  match = re.fullmatch(r'/chat/csv/(\d{1,15})', path)
+  if match:
+   file = export_path(int(match[1]))
+   if file.is_file():
+    self.send(file.read_bytes(), 'text/csv', filename=file.name)
+   else:
+    self.send({'error':'CSV introuvable'}, code=404)
+   return
   if path=='/chat':self.send(chat_history());return
   if path=='/missions':self.send(load());return
   if path=='/models':self.send([MODEL]);return
@@ -223,6 +323,14 @@ class Handler(BaseHTTPRequestHandler):
     raise ValueError()
    data = json.loads(self.rfile.read(length))
    target, message = data['target'], data['message'].strip()
+   mode = data.get('mode', 'chat')
+   if mode not in ('chat', 'csv', 'ads'):
+    raise ValueError()
+   if mode == 'chat':
+    if re.search(r'\bcsv\b', message, re.I) and re.search(r'cr[ée]|g[ée]n[èé]r|pr[ée]par|export|fais|donne', message, re.I):
+     mode = 'csv'
+    elif re.search(r'google\s+ads', message, re.I) and re.search(r'mots?[- ]cl[ée]s?', message, re.I):
+     mode = 'ads'
    if (target != CHAT_ALL and target not in CHAT_ROLES) or not 1 <= len(message) <= 2000:
     raise ValueError()
   except (ValueError, KeyError, TypeError, AttributeError):
@@ -233,7 +341,7 @@ class Handler(BaseHTTPRequestHandler):
     self.send({'error': 'Une réponse est déjà en cours.'}, code=409)
     return
    turn_id = connection.execute('INSERT INTO chat(target, message) VALUES (?, ?)', (target, message)).lastrowid
-  threading.Thread(target=respond_to_director, args=(turn_id, target, message), daemon=True).start()
+  threading.Thread(target=respond_to_director, args=(turn_id, target, message, mode), daemon=True).start()
   self.send({'id': turn_id}, code=202)
 
 if __name__=='__main__':
