@@ -22,10 +22,38 @@
 <h3>Résultats des stagiaires</h3>
 <label for="chat-mission">Mission affichée</label><select id="chat-mission" disabled><option>Aucune mission</option></select>
 <p id="chat-status" class="muted" role="status">En attente d’une mission.</p>
-<div id="team-chat" class="team-chat" aria-label="Résultats des équipes"></div></section><p class="muted">Six équipes indépendantes. Un directeur. Des décisions fondées sur les preuves.</p><div class="grid"><div class="card"><small>Personnel virtuel</small><div class="metric">13</div></div><div class="card"><small>Boutiques visées</small><div class="metric">6</div></div><div class="card"><small>Produits à retenir</small><div class="metric">10</div></div><div class="card"><small>Budget commercial</small><div class="metric">100 €</div></div></div><section class="office-section" id="offices"><div class="office-head"><div><small>SIÈGE SOCIAL · VUE DES ÉQUIPES</small><h2>Bureaux virtuels</h2></div><a href="#form">Nouvelle mission ↓</a></div><p class="muted">Clique sur un bureau pour consulter ses agents et leur travail.</p><div id="office-map" class="office-map"></div><div id="office-detail" class="office-detail" aria-live="polite">Sélectionne un bureau.</div><p class="office-note">Les états proviennent du journal de la dernière mission. Les robots représentent les agents ; ils ne sont pas des animations de leurs actions réelles. Le serveur exécute les équipes successivement.</p></section><section><h2>Nouvelle mission</h2><form id="form"><label>Objectif</label><textarea id="goal">Comparer les idées des six équipes et retenir dix produits au total. Évaluer la concurrence, les fournisseurs, le SEO et Google Ads. Budget commercial total 100 €, aucune dépense.</textarea><label>Marché (code pays)</label><input id="country" value="FR" maxlength="2" required><div class="grid" id="teams"></div><label>Données vérifiées (prix, liens, volumes et CPC Google Ads, exports CSV copiés)</label><textarea id="evidence" placeholder="Colle les données et leur source avec la date. Sans preuve, les résultats restent des hypothèses."></textarea><div class="links"><a href="https://trends.google.com/" target="_blank" rel="noopener">Google Trends</a><a href="https://ads.google.com/" target="_blank" rel="noopener">Google Ads</a><a href="https://adstransparency.google.com/" target="_blank" rel="noopener">Ads Transparency</a><a href="https://www.facebook.com/ads/library/" target="_blank" rel="noopener">Meta Ads</a><a href="https://www.google.com/shopping" target="_blank" rel="noopener">Shopping</a><a href="https://www.alibaba.com/" target="_blank" rel="noopener">Alibaba</a><a href="https://fr.aliexpress.com/" target="_blank" rel="noopener">AliExpress</a><a href="https://www.amazon.fr/" target="_blank" rel="noopener">Amazon</a></div><button id="launch">Lancer la mission · quota gratuit Groq</button><p id="msg" role="status"></p></form></section><section><h2>Journal des opérations</h2><div id="missions" class="muted">Aucune mission.</div></section></main><script>
+<div id="team-chat" class="team-chat" aria-label="Résultats des équipes"></div></section><p class="muted">Six équipes indépendantes. Un directeur. Des décisions fondées sur les preuves.</p><div class="grid"><div class="card"><small>Personnel virtuel</small><div class="metric">13</div></div><div class="card"><small>Boutiques visées</small><div class="metric">6</div></div><div class="card"><small>Produits à retenir</small><div class="metric">10</div></div><div class="card"><small>Budget commercial</small><div class="metric">100 €</div></div></div><section class="office-section" id="offices"><div class="office-head"><div><small>SIÈGE SOCIAL · VUE DES ÉQUIPES</small><h2>Bureaux virtuels</h2></div><a href="#form">Nouvelle mission ↓</a></div><p class="muted">Clique sur un bureau pour consulter ses agents et leur travail.</p><div id="office-map" class="office-map"></div><div id="office-detail" class="office-detail" aria-live="polite">Sélectionne un bureau.</div><p class="office-note">Les états proviennent du journal de la dernière mission. Les robots représentent les agents ; ils ne sont pas des animations de leurs actions réelles. Le serveur exécute les équipes successivement.</p></section><section><h2>Nouvelle mission</h2><form id="form"><label>Objectif</label><textarea id="goal" maxlength="4000" required>MISSION EMPIRE — 1 BOUTIQUE SHOPIFY, 10 PRODUITS, 100 € MAXIMUM
+
+Les six équipes choisissent ensemble une seule niche pour la France et une clientèle précise. Chaque équipe propose jusqu’à trois candidats. Comparez les propositions, retenez 10 produits cohérents au total et désignez le produit phare à tester en premier.
+
+1. FOURNISSEURS ET CONCURRENCE
+Pour chaque produit, recensez les offres vérifiables chez les fournisseurs (AliExpress, Alibaba, grossistes européens) et chez les concurrents (Google Shopping, marketplaces, boutiques). Donnez le lien, la variante, le prix livré en France et le délai. Côté fournisseur, ajoutez le minimum de commande et le coût de l’échantillon si nécessaire. Distinguez les offres du même produit des alternatives similaires. Comparez deux fournisseurs pour le produit phare si les données le permettent. Indiquez les contrôles de conformité, les droits d’usage des photos et les risques de retour.
+
+2. BUDGET ET RENTABILITÉ
+Faites un tableau des dépenses de lancement sur 100 € : Shopify, domaine, thème ou applications, échantillon ou stock, livraison, publicité et réserve. Indiquez ce qui est indispensable, quand payer, le total et le solde. Distinguez les tarifs promotionnels des coûts récurrents. Si le budget ne suffit pas, proposez un test moins coûteux ou recommandez d’attendre.
+
+Pour chaque produit, proposez un prix compétitif face aux offres livrées et calculez la marge avant publicité après achat, livraison, paiement, taxes applicables et provision pour retours. Pour le produit phare, donnez la marge après publicité dans un scénario prudent et central, le coût publicitaire maximum par vente et le nombre de ventes pour couvrir les frais de départ. Montrez les calculs sans compter deux fois une dépense. La marge des concurrents reste inconnue.
+
+3. DOMAINE, SEO ET GOOGLE ADS
+Proposez trois noms et leurs domaines .com. Pour GoDaddy, indiquez la disponibilité, le prix initial et le renouvellement uniquement avec une preuve datée. Comparez les termes du produit phare en France avec les données Google Trends disponibles et notez la saisonnalité.
+
+Donnez les mots-clés SEO utiles pour les 10 produits. Pour le test Google Ads du produit phare, donnez les groupes d’annonces, les requêtes d’achat, les correspondances exactes ou en expression, les exclusions, le budget et les critères pour arrêter ou continuer. Utilisez les données du Planificateur si je les fournis. Sinon, indiquez « volume et CPC à vérifier ».
+
+4. CRÉER LA BOUTIQUE
+Expliquez les étapes et les menus Shopify à ouvrir : paiements, livraison en France, import des 10 fiches en brouillon, thème, accueil, catalogue, navigation, contact, livraison, retours, mentions légales et confidentialité. Expliquez comment tester le site sur mobile, le panier et la commande. Précisez l’ordre d’import du CSV produits (titres, descriptions, SEO, photos autorisées) et du thème ZIP. Recommandez un design parmi les aperçus à générer.
+
+5. RÉPONSE FINALE
+Alexander, commence par « LANCE UN PETIT TEST » ou « ATTENDS ». Donne la niche, les 10 produits classés, le produit phare, le meilleur fournisseur vérifié s’il existe, le total sur 100 €, la marge après publicité et le seuil de rentabilité. Donne mes trois premières actions dans l’ordre, avec le montant maximum à engager et la vérification à faire avant chaque étape. Termine par « Ta première action maintenant : » suivi d’une action précise. Si tu dis « ATTENDS », donne la principale donnée manquante et le résultat qui donnerait le feu vert.
+
+Datez et sourcez les chiffres vérifiés. Marquez le reste « hypothèse » ou « à vérifier ». N’inventez aucun lien, prix, volume ni CPC. Remettez vos conclusions avec un guide de lancement. Je valide chaque dépense. Ne commandez rien, ne publiez rien et ne lancez aucune publicité.</textarea><label>Marché (code pays)</label><input id="country" value="FR" maxlength="2" required><div class="grid" id="teams"></div><label>Données vérifiées (prix, liens, volumes et CPC Google Ads, exports CSV copiés)</label><textarea id="evidence" placeholder="Colle les données et leur source avec la date. Sans preuve, les résultats restent des hypothèses."></textarea><div class="links"><a href="https://trends.google.com/" target="_blank" rel="noopener">Google Trends</a><a href="https://ads.google.com/" target="_blank" rel="noopener">Google Ads</a><a href="https://adstransparency.google.com/" target="_blank" rel="noopener">Ads Transparency</a><a href="https://www.facebook.com/ads/library/" target="_blank" rel="noopener">Meta Ads</a><a href="https://www.google.com/shopping" target="_blank" rel="noopener">Shopping</a><a href="https://www.alibaba.com/" target="_blank" rel="noopener">Alibaba</a><a href="https://fr.aliexpress.com/" target="_blank" rel="noopener">AliExpress</a><a href="https://www.amazon.fr/" target="_blank" rel="noopener">Amazon</a></div><div class="objective-review">
+<button id="review-objective" type="button">Vérifier que l’objectif est compris</button>
+<p id="objective-review-status" class="muted" role="status">Demande aux équipes de reformuler ton objectif avant de lancer.</p>
+<pre id="objective-review-answer" hidden></pre>
+<button id="confirm-objective" type="button" hidden>Confirmer cet objectif</button>
+</div><button id="launch" disabled>Lancer la mission · quota gratuit Groq</button><p id="msg" role="status"></p></form></section><section><h2>Journal des opérations</h2><div id="missions" class="muted">Aucune mission.</div></section></main><script>
 const token='__TOKEN__', names=['Nathan / Lucas','Adam / Hugo','Victor / Thomas','Sarah / Emma','Gabriel / Noah','Sofia / Léa','Alexander — Directeur'], defaults=Array(7).fill('openai/gpt-oss-20b');const $=id=>document.getElementById(id); const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 async function models(){let ms=await fetch('/models').then(r=>r.json());installedModels=ms;$('status').textContent=ms.length+' modèle Groq disponible';$('teams').innerHTML=names.map((n,i)=>'<div><label>'+esc(n)+'</label><select id="model'+i+'">'+[...new Set([defaults[i],...ms])].map(m=>'<option value="'+esc(m)+'">'+esc(m)+(ms.includes(m)?' ✓':' — à installer')+'</option>').join('')+'</select></div>').join('');drawOffices();}
-$('form').onsubmit=async e=>{e.preventDefault();$('launch').disabled=true;try{let installed=await fetch('/models').then(r=>r.json()),models=names.map((_,i)=>$('model'+i).value);if(models.some(m=>!installed.includes(m)))throw Error('Le modèle Groq est indisponible.');let r=await fetch('/launch',{method:'POST',headers:{'Content-Type':'application/json','X-Token':token},body:JSON.stringify({goal:$('goal').value,country:$('country').value,evidence:$('evidence').value,models})});let d=await r.json();if(!r.ok)throw Error(d.error);$('msg').textContent='Mission enregistrée.';refresh()}catch(e){$('msg').textContent=e.message}finally{$('launch').disabled=false}};
+$('form').onsubmit=async e=>{e.preventDefault();if(confirmedObjective!==currentObjective())return;$('launch').disabled=true;try{let installed=await fetch('/models').then(r=>r.json()),models=names.map((_,i)=>$('model'+i).value);if(models.some(m=>!installed.includes(m)))throw Error('Le modèle Groq est indisponible.');let r=await fetch('/launch',{method:'POST',headers:{'Content-Type':'application/json','X-Token':token},body:JSON.stringify({goal:$('goal').value,country:$('country').value,evidence:$('evidence').value,models})});let d=await r.json();if(!r.ok)throw Error(d.error);$('msg').textContent='Mission enregistrée.';refresh()}catch(e){$('msg').textContent=e.message}finally{$('launch').disabled=confirmedObjective!==currentObjective()}};
 let last='';async function refresh(){try{let data=await fetch('/missions').then(r=>r.json()),snapshot=JSON.stringify(data);if(last===snapshot)return;last=snapshot;officeData=data;drawChat();drawOffices();let open=new Set([...document.querySelectorAll('#missions details[open]')].map(e=>e.id));$('missions').innerHTML=data.map(m=>'<div class="card"><h2>'+esc(m.status)+'</h2><small>'+new Date(m.id).toLocaleString()+' · '+esc(m.country)+'</small><p>'+esc(m.goal)+'</p><progress max="6" value="'+m.teams.filter(t=>t.plan).length+'"></progress><p>'+m.teams.filter(t=>t.plan).length+'/6 vitrines générées</p>'+ (m.error?'<p>'+esc(m.error)+'</p>':'')+m.teams.map(t=>'<details id="m'+m.id+'t'+t.numero+'"><summary>Équipe '+t.numero+' · '+esc(t.modele)+' · '+esc(t.etat)+'</summary>'+ (t.plan?'<p><a target="_blank" href="/boutiques/'+m.id+'-'+t.numero+'.html">Ouvrir la vitrine</a></p>':'')+'<pre>'+esc(JSON.stringify(t,null,2))+'</pre></details>').join('')+'<details id="m'+m.id+'d"><summary>Rapport du directeur</summary><pre>'+esc(m.direction||'En attente')+'</pre></details><details id="m'+m.id+'s"><summary>Sources collectées</summary><pre>'+esc(JSON.stringify(m.sources||[],null,2))+'</pre></details></div>').join('')||'Aucune mission.';for(let id of open){let el=$(id);if(el)el.open=true}}catch(e){$('status').textContent='Serveur indisponible'}}
 const officeNames=[['Nathan','Lucas'],['Adam','Hugo'],['Victor','Thomas'],['Sarah','Emma'],['Gabriel','Noah'],['Sofia','Léa'],['Alexander']];const officeRoles=['Produits et tendances','Fournisseurs et prix','Concurrence','SEO et tendances','Marketing','Création de boutiques','Direction générale'];let officeData=[],selectedOffice=null,installedModels=[];
 let chatSnapshot = '';
@@ -128,11 +156,84 @@ function themePreviews(item) {
       '<a href="' + path + '.zip" download>Télécharger le thème</a></figure>';
   }).join('') + '</div>';
 }
+const reviewButton = $('review-objective');
+const confirmButton = $('confirm-objective');
+const reviewStatus = $('objective-review-status');
+const reviewAnswer = $('objective-review-answer');
+let review = null;
+let confirmedObjective = null;
+
+function currentObjective() {
+  return JSON.stringify([$('goal').value.trim(), $('country').value.trim().toUpperCase()]);
+}
+function resetObjectiveReview() {
+  review = null;
+  confirmedObjective = null;
+  confirmButton.hidden = true;
+  reviewAnswer.hidden = true;
+  reviewAnswer.textContent = '';
+  $('launch').disabled = true;
+  reviewButton.disabled = false;
+  reviewStatus.textContent = 'Demande aux équipes de reformuler ton objectif avant de lancer.';
+}
+for (const id of ['goal', 'country']) $(id).addEventListener('input', resetObjectiveReview);
+
+function showObjectiveReview(history) {
+  if (!review?.id || review.objective !== currentObjective()) return;
+  const item = history.find(entry => entry.id === review.id);
+  if (!item || (!item.answer && !item.error)) return;
+  reviewButton.disabled = false;
+  review.answer = item.answer;
+  reviewAnswer.hidden = !item.answer;
+  reviewAnswer.textContent = item.answer || '';
+  confirmButton.hidden = !item.answer || confirmedObjective === review.objective;
+  reviewStatus.textContent = item.error || (confirmButton.hidden
+    ? 'Objectif confirmé. Tu peux lancer la mission.'
+    : 'Vérifie la reformulation. Confirme si elle correspond à ta demande ou corrige le texte.');
+}
+
+reviewButton.addEventListener('click', async () => {
+  const goal = $('goal').value.trim();
+  if (!goal || !$('country').reportValidity()) {
+    reviewStatus.textContent = 'Renseigne l’objectif et le marché.';
+    return;
+  }
+  resetObjectiveReview();
+  const attempt = {objective: currentObjective(), id: null, answer: null};
+  review = attempt;
+  reviewButton.disabled = true;
+  reviewStatus.textContent = 'Alexander prépare la reformulation…';
+  try {
+    const response = await fetch('/chat', {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json', 'X-Token': token},
+      body: JSON.stringify({target: 'Alexander', mode: 'objective', message: 'Marché sélectionné dans Empire : ' + $('country').value.trim().toUpperCase() + '\n\n' + goal}),
+    });
+    const data = await response.json();
+    if (!response.ok) throw Error(data.error);
+    if (review !== attempt) return;
+    attempt.id = data.id;
+    await refreshDirectorChat();
+  } catch (error) {
+    if (review !== attempt) return;
+    reviewStatus.textContent = error.message || 'Impossible de demander la reformulation.';
+    reviewButton.disabled = false;
+  }
+});
+confirmButton.addEventListener('click', () => {
+  if (!review?.answer || review.objective !== currentObjective()) return;
+  confirmedObjective = review.objective;
+  confirmButton.hidden = true;
+  reviewStatus.textContent = 'Objectif confirmé. Tu peux lancer la mission.';
+  $('launch').disabled = false;
+});
+
 async function refreshDirectorChat() {
   try {
     const response = await fetch('/chat');
     if (!response.ok) throw Error('Chat indisponible.');
     const history = await response.json();
+    showObjectiveReview(history);
     directorPending = history.some(item => item.answer === null && item.error === null);
     directorSend.disabled = directorSending || directorPending;
     const snapshot = JSON.stringify(history);

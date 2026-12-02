@@ -141,7 +141,15 @@ def chat_history():
 
 def respond_to_director(turn_id, target, message, mode):
  try:
-  if mode != 'chat':
+  if mode == 'objective':
+   answer = call(MODEL, 'Tu es Alexander, le conseiller de la direction d’Empire.',
+    'Reformule la mission ci-dessous avant son lancement. En français et en six puces maximum, '
+    'récapitule le marché, les produits et les équipes, le budget et les limites de dépenses, '
+    'les recherches demandées, les fichiers et la décision finale à livrer. '
+    'Signale toute ambiguïté ou donnée manquante. Distingue les recherches possibles des données '
+    'à fournir et termine par ce que tu attends du directeur avant le départ. '
+    'Ne lance aucune mission et ne prétends avoir effectué aucune recherche.\n\n' + message)
+  elif mode != 'chat':
    missions = load()
    mission = next((item for item in missions if item.get('selection_commune')), missions[0] if missions else {})
    if mode in ('csv', 'theme'):
@@ -340,12 +348,12 @@ class Handler(BaseHTTPRequestHandler):
  def post_chat(self):
   try:
    length = int(self.headers.get('Content-Length', '0'))
-   if not 0 < length <= 16000:
+   if not 0 < length <= 50000:
     raise ValueError()
    data = json.loads(self.rfile.read(length))
    target, message = data['target'], data['message'].strip()
    mode = data.get('mode', 'chat')
-   if mode not in ('chat', 'csv', 'ads', 'theme'):
+   if mode not in ('chat', 'csv', 'ads', 'theme', 'objective'):
     raise ValueError()
    if mode == 'chat':
     if re.search(r'\bth[èe]mes?\b', message, re.I) and re.search(r'shopify|aper[çc]u|photo', message, re.I):
@@ -354,10 +362,10 @@ class Handler(BaseHTTPRequestHandler):
      mode = 'csv'
     elif re.search(r'google\s+ads', message, re.I) and re.search(r'mots?[- ]cl[ée]s?', message, re.I):
      mode = 'ads'
-   if (target != CHAT_ALL and target not in CHAT_ROLES) or not 1 <= len(message) <= 2000:
+   if (target != CHAT_ALL and target not in CHAT_ROLES) or not 1 <= len(message) <= (4050 if mode == 'objective' else 2000):
     raise ValueError()
   except (ValueError, KeyError, TypeError, AttributeError):
-   self.send({'error': 'Choisis un destinataire et écris un message de 1 à 2 000 caractères.'}, code=400)
+   self.send({'error': 'Vérifie le destinataire et la longueur du texte.'}, code=400)
    return
   with lock, chat_db() as connection:
    if connection.execute('SELECT 1 FROM chat WHERE answer IS NULL AND error IS NULL LIMIT 1').fetchone():
