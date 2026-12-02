@@ -1,4 +1,5 @@
 import base64
+from groq import Groq, APIStatusError, APIConnectionError
 import json, sqlite3, threading, time, urllib.request, urllib.parse, xml.etree.ElementTree as ET, html, secrets, os
 from pathlib import Path
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -7,7 +8,7 @@ DATA = Path(os.environ.get('EMPIRE_DATA_DIR', ROOT / 'data'))
 DB = DATA / 'empire.db'
 TOKEN = secrets.token_urlsafe(24)
 MODEL = 'openai/gpt-oss-20b'
-GROQ_URL = 'https://api.groq.com/openai/v1/chat/completions'
+
 TEAMS=[('Nathan','Lucas'),('Adam','Hugo'),('Victor','Thomas'),('Sarah','Emma'),('Gabriel','Noah'),('Sofia','Léa')]
 def db():
  c=sqlite3.connect(DB,timeout=30); c.execute('CREATE TABLE IF NOT EXISTS missions(id INTEGER PRIMARY KEY, data TEXT)'); return c
@@ -25,22 +26,20 @@ def call(model,role,prompt,structured=False):
  }
  if structured:
   payload['response_format'] = {'type': 'json_object'}
- request = urllib.request.Request(GROQ_URL, json.dumps(payload).encode(), {
-  'Content-Type': 'application/json',
-  'Authorization': 'Bearer ' + os.environ['GROQ_API_KEY'],
- })
- for attempt in range(5):
-  try:
-   with urllib.request.urlopen(request, timeout=120) as response:
-    return json.load(response)['choices'][0]['message']['content']
-  except urllib.error.HTTPError as error:
-   if error.code == 429:
-    if attempt < 4:
-     retry_after = error.headers.get('Retry-After', '')
-     time.sleep(min(120, int(retry_after)) if retry_after.isdecimal() else 60)
-     continue
-    raise RuntimeError('Quota gratuit Groq atteint. Relance la mission quand le quota se renouvelle.') from error
-   raise RuntimeError(f'Groq a renvoyé une erreur HTTP {error.code}.') from error
+ try:
+  with Groq(timeout=120, max_retries=2) as client:
+   result = client.chat.completions.create(**payload)
+  answer = result.choices[0].message.content
+  if not answer:
+   raise RuntimeError('Groq a renvoyé une réponse vide.')
+  return answer
+ except APIStatusError as error:
+  if error.status_code == 429:
+   raise RuntimeError('Quota gratuit Groq atteint. Relance la mission quand le quota se renouvelle.') from error
+  suffix = ' · Cloudflare 1010' if error.status_code == 403 and 'error code: 1010' in error.response.text.lower() else ''
+  raise RuntimeError(f'Groq a renvoyé une erreur HTTP {error.status_code}{suffix}.') from error
+ except APIConnectionError as error:
+  raise RuntimeError('Impossible de joindre Groq depuis Empire.') from error
 def research(country):
  try:
   u='https://trends.google.com/trending/rss?geo='+urllib.parse.quote(country)
