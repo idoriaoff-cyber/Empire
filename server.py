@@ -50,6 +50,44 @@ def storefront(m,i,plan):
  p=DATA/'boutiques';p.mkdir(exist_ok=True); esc=lambda x:html.escape(str(x),quote=True)
  products=plan.get('produits',[]); cards=''.join('<article><h2>'+esc(x.get('nom',''))+'</h2><p>'+esc(x.get('description',''))+'</p><p>'+esc(x.get('prix_propose','Prix à valider'))+'</p><small>Brouillon — non disponible à la vente</small></article>' for x in products if isinstance(x,dict))
  (p/f"{m['id']}-{i}.html").write_text('<!doctype html><meta charset=utf-8><meta name=viewport content="width=device-width"><style>body{font:18px system-ui;background:#f7f5ef;color:#202625;margin:0}header{background:#202625;color:white;padding:60px 8%}main{padding:5%;display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:20px}article{background:white;padding:30px;border-radius:12px}small{color:#777}</style><header><small>VITRINE DE PRÉVISUALISATION</small><h1>'+esc(plan.get('marque','Boutique'))+'</h1><p>'+esc(plan.get('positionnement',''))+'</p></header><main>'+cards+'</main>',encoding='utf-8')
+def select_products(mission):
+ candidates = {}
+ names = set()
+ for team in mission['teams']:
+  for product in team['plan']['produits']:
+   if not isinstance(product, dict) or not isinstance(product.get('nom'), str):
+    continue
+   name = ' '.join(product['nom'].split())
+   if not name or name.casefold() in names:
+    continue
+   names.add(name.casefold())
+   candidate_id = str(len(candidates) + 1)
+   candidates[candidate_id] = dict(product, nom=name, equipe=team['numero'])
+ if len(candidates) < 10:
+  raise RuntimeError(f'Sélection indisponible : {len(candidates)} candidats distincts sur les 10 requis.')
+ context = {
+  'objectif': mission['goal'],
+  'candidats': [{'id': key, 'nom': item['nom'][:150], 'equipe': item['equipe'],
+                 'justification': str(item.get('justification', ''))[:220],
+                 'preuves': str(item.get('preuves', ''))[:130]}
+                for key, item in candidates.items()],
+  'avis_des_equipes': [{'equipe': team['numero'], 'avis': team['avis_inter_equipes'][:800]}
+                       for team in mission['teams']],
+ }
+ prompt = ('À partir des propositions et des avis des six équipes, choisis exactement dix '
+           'produits différents au total, sans variantes redondantes. Utilise uniquement les '
+           'identifiants fournis. Rends un objet JSON avec ids (liste de dix identifiants '
+           'sous forme de chaînes) et rapport (texte court expliquant les choix et les vérifications '
+           'restantes). Aucun achat. Budget commercial global de 100 euros maximum.\n' +
+           json.dumps(context, ensure_ascii=False))
+ selection = json.loads(call(mission['models'][6], 'Alexander, conseiller de la direction', prompt, True))
+ ids = selection.get('ids') if isinstance(selection, dict) else None
+ if (not isinstance(ids, list) or len(ids) != 10 or
+     any(not isinstance(key, str) or key not in candidates for key in ids) or len(set(ids)) != 10):
+  raise RuntimeError('La synthèse n’a pas fourni dix candidats distincts et valides.')
+ mission['selection_commune'] = [candidates[key] for key in ids]
+ mission['direction'] = str(selection.get('rapport') or 'Sélection établie à partir des avis des six équipes.')
+
 def run(m):
  try:
   m['status']='En cours';m['sources']=research(m['country']);save(m)
@@ -57,18 +95,83 @@ def run(m):
    if time.time()>m['deadline']:break
    team={'numero':i,'expert':expert,'stagiaire':intern,'etat':'Recherche','modele':m['models'][i-1]};m['teams'].append(team);save(m)
    context=json.dumps({'objectif':m['goal'],'pays':m['country'],'preuves':m['sources'],'donnees_importees':m['evidence'],'autres_equipes':[{'niche':t.get('plan',{}).get('niche'),'positionnement':t.get('plan',{}).get('positionnement')} for t in m['teams']]},ensure_ascii=False)
-   a=call(m['models'][i-1],expert+' expert e-commerce',context+'\nPropose une niche distincte et 10 produits cohérents. Analyse concurrence, fournisseurs, SEO, Google Ads, prix, risques et données manquantes. Les tendances générales ne prouvent pas les ventes.');team['recherche']=a;team['etat']='Contre-analyse';save(m)
+   a=call(m['models'][i-1],expert+' expert e-commerce',context+'\nPropose une niche distincte et trois produits candidats pour la sélection commune des six équipes. Analyse concurrence, fournisseurs, SEO, Google Ads, prix, risques et données manquantes. Les tendances générales ne prouvent pas les ventes.');team['recherche']=a;team['etat']='Contre-analyse';save(m)
    b=call(m['models'][i-1],intern+' analyste contradicteur',context+'\nCritique cette proposition, vérifie la cohérence et repère les affirmations sans preuve :\n'+a);team['debat']=b;team['etat']='Synthèse';save(m)
-   raw=call(m['models'][i-1],expert+' responsable de boutique',context+'\nRecherche : '+a+'\nCritique : '+b+'\nRends uniquement un objet JSON avec marque, niche, positionnement, marketing, mots_cles, risques, donnees_manquantes, produits (maximum 10 objets avec nom, description, prix_propose, fournisseur_a_verifier, justification, preuves, statut). Ne marque pas un produit validé sans preuves vérifiables; aucun CPC ou volume inventé.',True)
-   plan=json.loads(raw);assert isinstance(plan,dict) and isinstance(plan.get('produits'),list),'Plan invalide';plan['produits']=plan['produits'][:10];team['plan']=plan;team['etat']='Brouillon à vérifier';storefront(m,i,plan);save(m)
+   raw=call(m['models'][i-1],expert+' responsable de boutique',context+'\nRecherche : '+a+'\nCritique : '+b+'\nRends uniquement un objet JSON avec marque, niche, positionnement, marketing, mots_cles, risques, donnees_manquantes, produits (maximum 3 objets avec nom, description, prix_propose, fournisseur_a_verifier, justification, preuves, statut). Ne marque pas un produit validé sans preuves vérifiables; aucun CPC ou volume inventé.',True)
+   plan=json.loads(raw);assert isinstance(plan,dict) and isinstance(plan.get('produits'),list),'Plan invalide';plan['produits']=plan['produits'][:3];team['plan']=plan;team['etat']='Brouillon à vérifier';storefront(m,i,plan);save(m)
   for t in m['teams']:
    if 'plan' not in t or time.time()>m['deadline']:break
-   t['avis_inter_equipes']=call(t['modele'],t['expert']+' en réunion collective',json.dumps([{'numero':u['numero'],'plan':u.get('plan')} for u in m['teams']],ensure_ascii=False)[:18000]+'\nCompare les boutiques, conteste les hypothèses, recommande les changements et distingue les preuves des suppositions.');save(m)
-  if m['teams'] and time.time()<m['deadline']:
-   m['direction']=call(m['models'][6],'Alexander, directeur général',json.dumps([{'numero':t['numero'],'plan':t.get('plan'),'avis':t.get('avis_inter_equipes')} for t in m['teams']],ensure_ascii=False)[:24000]+'\nCompare les plans, les chevauchements, les risques et les preuves. Établis une liste de vérifications prioritaires et propose une allocation du budget commercial total de 100 euros maximum, sans dépenses. Ne garantis aucun succès.');save(m)
-  m['status']='Brouillons terminés' if len(m['teams'])==6 and all('plan' in t for t in m['teams']) else 'Partiel — délai atteint'
+   t['avis_inter_equipes']=call(t['modele'],t['expert']+' en réunion collective',json.dumps([{'numero':u['numero'],'plan':u.get('plan')} for u in m['teams']],ensure_ascii=False)[:18000]+'\nCompare les produits proposés par toutes les équipes. Indique les candidats que tu recommandes pour la sélection commune de dix produits et les doublons à écarter. Distingue les faits des hypothèses.');save(m)
+  if len(m['teams']) == len(TEAMS) and all(t.get('avis_inter_equipes') for t in m['teams']) and time.time() < m['deadline']:
+   select_products(m)
+  m['status'] = 'Sélection commune terminée' if m.get('selection_commune') else 'Partiel — sélection commune indisponible'
  except Exception as e:m['status']='Interrompu';m['error']=str(e)
  finally:save(m)
+CHAT_ROLES = {
+ 'Nathan': 'Produits et tendances', 'Lucas': 'Stagiaire produits et tendances',
+ 'Adam': 'Fournisseurs et prix', 'Hugo': 'Stagiaire fournisseurs et prix',
+ 'Victor': 'Concurrence', 'Thomas': 'Stagiaire concurrence',
+ 'Sarah': 'SEO et tendances', 'Emma': 'Stagiaire SEO et tendances',
+ 'Gabriel': 'Marketing', 'Noah': 'Stagiaire marketing',
+ 'Sofia': 'Création de boutiques', 'Léa': 'Stagiaire création de boutiques',
+ 'Alexander': 'Conseiller de la direction',
+}
+CHAT_ALL = 'Toute l’équipe'
+
+def chat_db():
+ connection = db()
+ connection.execute("""CREATE TABLE IF NOT EXISTS chat (
+  id INTEGER PRIMARY KEY, target TEXT NOT NULL, message TEXT NOT NULL,
+  answer TEXT, error TEXT
+ )""")
+ return connection
+
+def chat_history():
+ with chat_db() as connection:
+  rows = connection.execute(
+   'SELECT id, target, message, answer, error FROM chat ORDER BY id DESC LIMIT 50'
+  ).fetchall()
+ return [dict(zip(('id', 'target', 'message', 'answer', 'error'), row))
+         for row in reversed(rows)]
+
+def respond_to_director(turn_id, target, message):
+ try:
+  history = [item for item in chat_history() if item['id'] < turn_id and item['answer']][-6:]
+  recent_missions = load()
+  teams = []
+  if recent_missions:
+   for team in recent_missions[0]['teams']:
+    plan = team.get('plan') or {}
+    teams.append({
+     'expert': team['expert'],
+     'stagiaire': team['stagiaire'],
+     'etat': team['etat'],
+     'niche': plan.get('niche'),
+     'produits': [product.get('nom') for product in plan.get('produits', [])
+                  if isinstance(product, dict)][:10],
+     'dernier_resultat': (team.get('debat') or team.get('recherche') or '')[:500],
+    })
+  role = ('Tu rédiges une réponse collective des équipes d’Empire. '
+          'Fais intervenir par leur prénom seulement les personnes pertinentes : ' +
+          ', '.join(CHAT_ROLES)) if target == CHAT_ALL else (
+          f'Tu es {target}, membre d’Empire. Ton rôle : {CHAT_ROLES[target]}.')
+  context = {
+   'question_du_directeur': message,
+   'conversation_recente': [{'question': item['message'][:400],
+                             'reponse': item['answer'][:650]} for item in history],
+   'resultats_derniere_mission': teams,
+   'selection_commune': [item['nom'] for item in recent_missions[0].get('selection_commune', [])] if recent_missions else [],
+  }
+  answer = call(MODEL, role, 'Réponds au directeur. Présente tes propositions comme des conseils. '
+                'Ne prétends pas avoir lancé de mission ou réalisé une action externe.\n' +
+                json.dumps(context, ensure_ascii=False))
+  with chat_db() as connection:
+   connection.execute('UPDATE chat SET answer=? WHERE id=?', (answer, turn_id))
+ except Exception as error:
+  detail = str(error) if isinstance(error, RuntimeError) else 'Réponse indisponible. Renvoie ton message.'
+  with chat_db() as connection:
+   connection.execute('UPDATE chat SET error=? WHERE id=?', (detail, turn_id))
+
 lock=threading.Lock()
 class Handler(BaseHTTPRequestHandler):
  def send(self,data,typ='application/json',code=200):
@@ -90,6 +193,7 @@ class Handler(BaseHTTPRequestHandler):
   if not self.authenticate(): return
   path=urllib.parse.urlsplit(self.path).path
   if path=='/':self.send((ROOT/'index.html').read_text().replace('__TOKEN__',TOKEN).encode(),'text/html');return
+  if path=='/chat':self.send(chat_history());return
   if path=='/missions':self.send(load());return
   if path=='/models':self.send([MODEL]);return
   if path.startswith('/boutiques/') and '/' not in path[len('/boutiques/'):]:
@@ -98,7 +202,11 @@ class Handler(BaseHTTPRequestHandler):
   self.send({'error':'Introuvable'},code=404)
  def do_POST(self):
   if not self.authenticate(): return
-  if self.path!='/launch' or self.headers.get('X-Token')!=TOKEN:self.send({'error':'Refusé'},code=403);return
+  if self.headers.get('X-Token')!=TOKEN:self.send({'error':'Refusé'},code=403);return
+  if self.path == '/chat':
+   self.post_chat(); return
+  if self.path != '/launch':
+   self.send({'error':'Introuvable'},code=404); return
   try:
    n=int(self.headers.get('Content-Length',0));assert 0<n<250000
    d=json.loads(self.rfile.read(n));models=d['models'];assert models == [MODEL] * 7, 'Modèle Groq invalide'
@@ -108,10 +216,32 @@ class Handler(BaseHTTPRequestHandler):
     now=time.time();m={'id':int(now*1000),'status':'En cours','goal':str(d['goal'])[:4000],'country':country,'models':models,'evidence':str(d.get('evidence',''))[:100000],'teams':[],'deadline':now+86400};save(m);threading.Thread(target=run,args=(m,),daemon=True).start()
    self.send({'id':m['id']})
   except Exception as e:self.send({'error':str(e) or 'Paramètres invalides'},code=400)
+ def post_chat(self):
+  try:
+   length = int(self.headers.get('Content-Length', '0'))
+   if not 0 < length <= 16000:
+    raise ValueError()
+   data = json.loads(self.rfile.read(length))
+   target, message = data['target'], data['message'].strip()
+   if (target != CHAT_ALL and target not in CHAT_ROLES) or not 1 <= len(message) <= 2000:
+    raise ValueError()
+  except (ValueError, KeyError, TypeError, AttributeError):
+   self.send({'error': 'Choisis un destinataire et écris un message de 1 à 2 000 caractères.'}, code=400)
+   return
+  with lock, chat_db() as connection:
+   if connection.execute('SELECT 1 FROM chat WHERE answer IS NULL AND error IS NULL LIMIT 1').fetchone():
+    self.send({'error': 'Une réponse est déjà en cours.'}, code=409)
+    return
+   turn_id = connection.execute('INSERT INTO chat(target, message) VALUES (?, ?)', (target, message)).lastrowid
+  threading.Thread(target=respond_to_director, args=(turn_id, target, message), daemon=True).start()
+  self.send({'id': turn_id}, code=202)
+
 if __name__=='__main__':
  if not os.environ.get('GROQ_API_KEY') or not os.environ.get('EMPIRE_PASSWORD'):
   raise SystemExit('Renseigne GROQ_API_KEY et EMPIRE_PASSWORD.')
  DATA.mkdir(parents=True, exist_ok=True)
+ with chat_db() as connection:
+  connection.execute("UPDATE chat SET error='Réponse interrompue par un redémarrage.' WHERE answer IS NULL AND error IS NULL")
  for m in load():
   if m['status']=='En cours':m['status']='Interrompu — redémarrage';save(m)
  ThreadingHTTPServer(('0.0.0.0', int(os.environ.get('PORT', '8080'))),Handler).serve_forever()

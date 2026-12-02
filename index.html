@@ -4,12 +4,22 @@
 .team-chat{max-height:38rem;overflow:auto;display:grid;gap:12px;padding:4px}
 .chat-message{padding:14px 16px;border:1px solid #344057;border-radius:12px;background:#111827}
 .chat-message b{color:#9be2c0}.chat-message small{display:block;margin-top:3px}
-.chat-message p{margin:8px 0}.chat-message summary{color:#dce7f4}
+.chat-message p{margin:8px 0;white-space:pre-wrap;overflow-wrap:anywhere}.chat-message summary{color:#dce7f4}
 .chat-message ul{margin:8px 0;padding-left:22px}
-</style><header><b>EMPIRE / IA</b><span id="status">Connexion au serveur…</span></header><main><small>ESPACE PRIVÉ · DIRECTION GÉNÉRALE</small><h1>Centre de commandement</h1><p class="muted">Six équipes indépendantes. Un directeur. Des décisions fondées sur les preuves.</p><div class="grid"><div class="card"><small>Personnel virtuel</small><div class="metric">13</div></div><div class="card"><small>Boutiques visées</small><div class="metric">6</div></div><div class="card"><small>Produits visés</small><div class="metric">60</div></div><div class="card"><small>Budget commercial</small><div class="metric">100 €</div></div></div><section class="office-section" id="offices"><div class="office-head"><div><small>SIÈGE SOCIAL · VUE DES ÉQUIPES</small><h2>Bureaux virtuels</h2></div><a href="#form">Nouvelle mission ↓</a></div><p class="muted">Clique sur un bureau pour consulter ses agents et leur travail.</p><div id="office-map" class="office-map"></div><div id="office-detail" class="office-detail" aria-live="polite">Sélectionne un bureau.</div><p class="office-note">Les états proviennent du journal de la dernière mission. Les robots représentent les agents ; ils ne sont pas des animations de leurs actions réelles. Le serveur exécute les équipes successivement.</p></section><section id="chat"><div class="office-head"><h2>Chat des stagiaires</h2><a href="#form">Nouvelle mission ↓</a></div>
+</style><header><b>EMPIRE / IA</b><span id="status">Connexion au serveur…</span></header><main><small>ESPACE PRIVÉ · DIRECTION GÉNÉRALE</small><h1>Centre de commandement</h1><section id="chat"><div class="office-head"><h2>Chat commun</h2><a href="#form">Nouvelle mission ↓</a></div>
+<div id="director-feed" class="team-chat" aria-label="Conversation avec la direction" aria-live="polite"></div>
+<form id="director-form">
+<label for="director-target">Parler à</label>
+<select id="director-target"><option>Toute l’équipe</option></select>
+<label for="director-message">Ton message de directeur</label>
+<textarea id="director-message" maxlength="2000" required placeholder="Demande un avis ou donne une consigne…"></textarea>
+<button id="director-send">Envoyer</button>
+<p id="director-status" role="status"></p>
+</form>
+<h3>Résultats des stagiaires</h3>
 <label for="chat-mission">Mission affichée</label><select id="chat-mission" disabled><option>Aucune mission</option></select>
 <p id="chat-status" class="muted" role="status">En attente d’une mission.</p>
-<div id="team-chat" class="team-chat" aria-label="Résultats des équipes"></div></section><section><h2>Nouvelle mission</h2><form id="form"><label>Objectif</label><textarea id="goal">Identifier six niches distinctes, préparer dix produits par boutique, comparer la concurrence, les fournisseurs, le SEO et Google Ads. Budget commercial total 100 €, aucune dépense.</textarea><label>Marché (code pays)</label><input id="country" value="FR" maxlength="2" required><div class="grid" id="teams"></div><label>Données vérifiées (prix, liens, volumes et CPC Google Ads, exports CSV copiés)</label><textarea id="evidence" placeholder="Colle les données et leur source avec la date. Sans preuve, les résultats restent des hypothèses."></textarea><div class="links"><a href="https://trends.google.com/" target="_blank" rel="noopener">Google Trends</a><a href="https://ads.google.com/" target="_blank" rel="noopener">Google Ads</a><a href="https://adstransparency.google.com/" target="_blank" rel="noopener">Ads Transparency</a><a href="https://www.facebook.com/ads/library/" target="_blank" rel="noopener">Meta Ads</a><a href="https://www.google.com/shopping" target="_blank" rel="noopener">Shopping</a><a href="https://www.alibaba.com/" target="_blank" rel="noopener">Alibaba</a><a href="https://fr.aliexpress.com/" target="_blank" rel="noopener">AliExpress</a><a href="https://www.amazon.fr/" target="_blank" rel="noopener">Amazon</a></div><button id="launch">Lancer la mission · quota gratuit Groq</button><p id="msg" role="status"></p></form></section><section><h2>Journal des opérations</h2><div id="missions" class="muted">Aucune mission.</div></section></main><script>
+<div id="team-chat" class="team-chat" aria-label="Résultats des équipes"></div></section><p class="muted">Six équipes indépendantes. Un directeur. Des décisions fondées sur les preuves.</p><div class="grid"><div class="card"><small>Personnel virtuel</small><div class="metric">13</div></div><div class="card"><small>Boutiques visées</small><div class="metric">6</div></div><div class="card"><small>Produits à retenir</small><div class="metric">10</div></div><div class="card"><small>Budget commercial</small><div class="metric">100 €</div></div></div><section class="office-section" id="offices"><div class="office-head"><div><small>SIÈGE SOCIAL · VUE DES ÉQUIPES</small><h2>Bureaux virtuels</h2></div><a href="#form">Nouvelle mission ↓</a></div><p class="muted">Clique sur un bureau pour consulter ses agents et leur travail.</p><div id="office-map" class="office-map"></div><div id="office-detail" class="office-detail" aria-live="polite">Sélectionne un bureau.</div><p class="office-note">Les états proviennent du journal de la dernière mission. Les robots représentent les agents ; ils ne sont pas des animations de leurs actions réelles. Le serveur exécute les équipes successivement.</p></section><section><h2>Nouvelle mission</h2><form id="form"><label>Objectif</label><textarea id="goal">Comparer les idées des six équipes et retenir dix produits au total. Évaluer la concurrence, les fournisseurs, le SEO et Google Ads. Budget commercial total 100 €, aucune dépense.</textarea><label>Marché (code pays)</label><input id="country" value="FR" maxlength="2" required><div class="grid" id="teams"></div><label>Données vérifiées (prix, liens, volumes et CPC Google Ads, exports CSV copiés)</label><textarea id="evidence" placeholder="Colle les données et leur source avec la date. Sans preuve, les résultats restent des hypothèses."></textarea><div class="links"><a href="https://trends.google.com/" target="_blank" rel="noopener">Google Trends</a><a href="https://ads.google.com/" target="_blank" rel="noopener">Google Ads</a><a href="https://adstransparency.google.com/" target="_blank" rel="noopener">Ads Transparency</a><a href="https://www.facebook.com/ads/library/" target="_blank" rel="noopener">Meta Ads</a><a href="https://www.google.com/shopping" target="_blank" rel="noopener">Shopping</a><a href="https://www.alibaba.com/" target="_blank" rel="noopener">Alibaba</a><a href="https://fr.aliexpress.com/" target="_blank" rel="noopener">AliExpress</a><a href="https://www.amazon.fr/" target="_blank" rel="noopener">Amazon</a></div><button id="launch">Lancer la mission · quota gratuit Groq</button><p id="msg" role="status"></p></form></section><section><h2>Journal des opérations</h2><div id="missions" class="muted">Aucune mission.</div></section></main><script>
 const token='__TOKEN__', names=['Nathan / Lucas','Adam / Hugo','Victor / Thomas','Sarah / Emma','Gabriel / Noah','Sofia / Léa','Alexander — Directeur'], defaults=Array(7).fill('openai/gpt-oss-20b');const $=id=>document.getElementById(id); const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 async function models(){let ms=await fetch('/models').then(r=>r.json());installedModels=ms;$('status').textContent=ms.length+' modèle Groq disponible';$('teams').innerHTML=names.map((n,i)=>'<div><label>'+esc(n)+'</label><select id="model'+i+'">'+[...new Set([defaults[i],...ms])].map(m=>'<option value="'+esc(m)+'">'+esc(m)+(ms.includes(m)?' ✓':' — à installer')+'</option>').join('')+'</select></div>').join('');drawOffices();}
 $('form').onsubmit=async e=>{e.preventDefault();$('launch').disabled=true;try{let installed=await fetch('/models').then(r=>r.json()),models=names.map((_,i)=>$('model'+i).value);if(models.some(m=>!installed.includes(m)))throw Error('Le modèle Groq est indisponible.');let r=await fetch('/launch',{method:'POST',headers:{'Content-Type':'application/json','X-Token':token},body:JSON.stringify({goal:$('goal').value,country:$('country').value,evidence:$('evidence').value,models})});let d=await r.json();if(!r.ok)throw Error(d.error);$('msg').textContent='Mission enregistrée.';refresh()}catch(e){$('msg').textContent=e.message}finally{$('launch').disabled=false}};
@@ -37,12 +47,17 @@ function drawChat() {
   const messages = mission.teams.filter(team => team.recherche || team.debat || team.plan);
   $('chat-status').textContent = mission.status + ' · ' + messages.length + ' équipe(s) avec des résultats' +
     (mission.error ? ' · ' + mission.error : '');
-  const snapshot = JSON.stringify([mission.id, messages, mission.direction]);
+  const snapshot = JSON.stringify([mission.id, messages, mission.direction, mission.selection_commune]);
   if (snapshot === chatSnapshot) return;
   chatSnapshot = snapshot;
   const opened = new Set([...channel.querySelectorAll('details[open]')].map(detail => detail.id));
   const scrollTop = channel.scrollTop;
-  channel.innerHTML = messages.map(team => {
+  const selection = mission.selection_commune;
+  const selectionCard = selection?.length ? '<article class="chat-message"><b>Sélection commune · ' +
+    selection.length + ' produits</b><ol>' + selection.map(product => '<li>' + esc(product.nom) +
+    ' <span class="muted">· Bureau ' + esc(product.equipe) + '</span></li>').join('') +
+    '</ol></article>' : '';
+  channel.innerHTML = selectionCard + messages.map(team => {
     const index = Number(team.numero) - 1;
     const [expert, intern] = officeNames[index] || ['Expert', 'Stagiaire'];
     const id = 'chat-' + Number(mission.id) + '-' + Number(team.numero);
@@ -50,7 +65,7 @@ function drawChat() {
     const products = Array.isArray(plan?.produits) ? plan.produits : [];
     const overview = plan ? '<p><strong>' + esc(plan.marque || plan.niche || 'Plan de boutique') +
       '</strong></p><p>' + esc(plan.positionnement || '') + '</p>' +
-      (products.length ? '<ul>' + products.filter(product => product?.nom).map(product =>
+      (products.length ? '<p>Produits proposés</p><ul>' + products.filter(product => product?.nom).map(product =>
         '<li>' + esc(product.nom) + '</li>').join('') + '</ul>' : '') +
       '<p><a href="/boutiques/' + Number(mission.id) + '-' + Number(team.numero) +
       '.html" target="_blank" rel="noopener">Ouvrir la vitrine</a></p>' :
@@ -81,5 +96,67 @@ function roomInfo(i){let m=officeData[0],t=m?.teams?.find(x=>x.numero===i+1),run
 function drawOffices(){let order=[6,0,1,2,3,4,5];$('office-map').innerHTML=order.map(i=>{let q=roomInfo(i);let cls='room '+(i===6?'director ':'')+(q.active?'active ':q.t?.plan||q.m?.direction&&i===6?'done ':'')+(q.m?.status==='Interrompu'?'error ':'');return '<div class="'+cls+'" role="button" tabindex="0" data-office="'+i+'"><h3>'+ (i===6?'Bureau du directeur':'Bureau '+(i+1)+' · '+officeRoles[i])+'</h3><div class="model">'+esc(q.model)+' · '+(installedModels.includes(q.model)?'Installé':'Non détecté')+'</div><div class="workstations">'+officeNames[i].map((n,j)=>robot(n,i===6?'Directeur général':j?'Stagiaire':'Expert',q.active&&(q.state==='Contre-analyse'?j===1:j===0))).join('')+'</div><span class="state">'+esc(q.state)+'</span></div>'+(i===6?'<div class="hall">COULOIR CENTRAL · SIX DÉPARTEMENTS</div>':'')}).join('');if(selectedOffice!==null)officeDetails(selectedOffice)}
 function officeDetails(i){selectedOffice=i;let q=roomInfo(i),t=q.t,m=q.m;let report=i===6?m?.direction:t?.plan?JSON.stringify(t.plan,null,2):t?.debat||t?.recherche;let link=t?.plan?'<p><a target="_blank" rel="noopener" href="/boutiques/'+Number(m.id)+'-'+Number(t.numero)+'.html">Ouvrir la vitrine de cette équipe ↗</a></p>':'';$('office-detail').innerHTML='<h3>'+esc(officeRoles[i])+' · '+esc(officeNames[i].join(' / '))+'</h3><p class="muted">'+esc(q.model)+' — '+esc(q.state)+'</p>'+link+(report?'<details><summary>Consulter le dernier résultat</summary><pre>'+esc(report)+'</pre></details>':'<p>Aucun résultat disponible pour ce bureau.</p>')}
 $('office-map').addEventListener('click',e=>{let r=e.target.closest('[data-office]');if(r)officeDetails(Number(r.dataset.office))});$('office-map').addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&e.target.dataset.office!==undefined){e.preventDefault();officeDetails(Number(e.target.dataset.office))}});$('teams').addEventListener('change',drawOffices);drawOffices();
+
+const chatRecipient = $('director-target');
+for (const name of officeNames.flat()) {
+  chatRecipient.add(new Option(name, name));
+}
+const directorFeed = $('director-feed');
+const directorSend = $('director-send');
+let directorSnapshot = '';
+let directorSending = false;
+let directorPending = false;
+async function refreshDirectorChat() {
+  try {
+    const response = await fetch('/chat');
+    if (!response.ok) throw Error('Chat indisponible.');
+    const history = await response.json();
+    directorPending = history.some(item => item.answer === null && item.error === null);
+    directorSend.disabled = directorSending || directorPending;
+    const snapshot = JSON.stringify(history);
+    if (snapshot === directorSnapshot) return;
+    directorSnapshot = snapshot;
+    const nearBottom = directorFeed.scrollHeight - directorFeed.scrollTop - directorFeed.clientHeight < 60;
+    directorFeed.innerHTML = history.map(item =>
+      '<article class="chat-message"><b>Toi · Directeur</b><small>À ' + esc(item.target) +
+      '</small><p>' + esc(item.message) + '</p></article>' +
+      '<article class="chat-message"><b>' + esc(item.target) +
+      '</b><p>' + esc(item.answer || item.error || 'Réponse en cours…') + '</p></article>'
+    ).join('') || '<p class="muted">Écris ton premier message à l’équipe.</p>';
+    if (nearBottom) directorFeed.scrollTop = directorFeed.scrollHeight;
+  } catch {
+    $('director-status').textContent = 'Le chat ne répond pas pour le moment.';
+  }
+}
+$('director-form').addEventListener('submit', async event => {
+  event.preventDefault();
+  if (directorSending || directorPending) return;
+  const input = $('director-message');
+  const message = input.value.trim();
+  if (!message) return;
+  directorSending = true;
+  directorSend.disabled = true;
+  $('director-status').textContent = '';
+  try {
+    const response = await fetch('/chat', {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json', 'X-Token': token},
+      body: JSON.stringify({target: chatRecipient.value, message}),
+    });
+    const data = await response.json();
+    if (!response.ok) throw Error(data.error);
+    if (input.value.trim() === message) input.value = '';
+    directorPending = true;
+    await refreshDirectorChat();
+    directorFeed.scrollTop = directorFeed.scrollHeight;
+  } catch (error) {
+    $('director-status').textContent = error.message || 'Impossible d’envoyer le message.';
+  } finally {
+    directorSending = false;
+    directorSend.disabled = directorPending;
+  }
+});
+refreshDirectorChat();
+setInterval(refreshDirectorChat, 3000);
 
 models();refresh();setInterval(refresh,3000);</script></html>
