@@ -30,20 +30,34 @@ def call(model,role,prompt,structured=False):
  }
  if structured:
   payload['response_format'] = {'type': 'json_object'}
- try:
-  with Groq(timeout=120, max_retries=2) as client:
-   result = client.chat.completions.create(**payload)
-  answer = result.choices[0].message.content
-  if not answer:
-   raise RuntimeError('Groq a renvoyé une réponse vide.')
-  return answer
- except APIStatusError as error:
-  if error.status_code == 429:
-   raise RuntimeError('Quota gratuit Groq atteint. Relance la mission quand le quota se renouvelle.') from error
-  suffix = ' · Cloudflare 1010' if error.status_code == 403 and 'error code: 1010' in error.response.text.lower() else ''
-  raise RuntimeError(f'Groq a renvoyé une erreur HTTP {error.status_code}{suffix}.') from error
- except APIConnectionError as error:
-  raise RuntimeError('Impossible de joindre Groq depuis Empire.') from error
+ results_deadline = time.monotonic() + 900
+ with Groq(timeout=120, max_retries=0) as client:
+  while True:
+   try:
+    result = client.chat.completions.create(**payload)
+    break
+   except APIStatusError as error:
+    if error.status_code != 429:
+     suffix = ' · Cloudflare 1010' if error.status_code == 403 and 'error code: 1010' in error.response.text.lower() else ''
+     raise RuntimeError(f'Groq a renvoyé une erreur HTTP {error.status_code}{suffix}.') from error
+    try:
+     wait_seconds = float(error.response.headers.get('retry-after', '60'))
+    except ValueError:
+     wait_seconds = 60
+    if not 0 <= wait_seconds < float('inf'):
+     wait_seconds = 60
+    wait_seconds = max(5, wait_seconds + 1)
+    if time.monotonic() + wait_seconds > results_deadline:
+     raise RuntimeError('Quota gratuit Groq atteint. Le délai annoncé dépasse la fenêtre de reprise automatique. Réessaie après le renouvellement du quota.') from error
+    print(f'Groq : quota temporaire, nouvel essai dans {wait_seconds:.0f} s.', flush=True)
+    time.sleep(wait_seconds)
+   except APIConnectionError as error:
+    raise RuntimeError('Impossible de joindre Groq depuis Empire.') from error
+ answer = result.choices[0].message.content
+ if not answer:
+  raise RuntimeError('Groq a renvoyé une réponse vide.')
+ return answer
+
 def research(country):
  try:
   u='https://trends.google.com/trending/rss?geo='+urllib.parse.quote(country)
